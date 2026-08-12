@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart'; // <-- استيراد ضروري لتهيئة Firebase
 import 'screens/auth_gate.dart'; // <-- استيراد AuthGate فقط
+import 'services/auth_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -10,7 +11,9 @@ void main() async {
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  final AuthService? authService;
+
+  const MyApp({this.authService, super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +37,7 @@ class MyApp extends StatelessWidget {
         // inputDecorationTheme: InputDecorationTheme(...)
       ),
       // نقطة البداية هي AuthGate دائماً
-      home: const AuthGate(),
+      home: AuthGate(authService: authService),
       debugShowCheckedModeBanner: false,
     );
   }

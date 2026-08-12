@@ -5,12 +5,14 @@ import './login_screen.dart'; // <-- استيراد شاشة تسجيل الدخ
 import 'home_screen.dart'; // <-- استيراد شاشة النجاح
 
 class AuthGate extends StatelessWidget {
-  const AuthGate({super.key});
+  final AuthService? authService;
+
+  const AuthGate({this.authService, super.key});
 
   @override
   Widget build(BuildContext context) {
     // يمكنك إنشاء نسخة هنا أو استخدام مدير حالة مثل Provider/Riverpod
-    final authService = AuthService();
+    final authService = this.authService ?? AuthService();
 
     return StreamBuilder<User?>(
       stream: authService.authStateChanges,

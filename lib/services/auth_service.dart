@@ -2,7 +2,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart'; // لاستخدام print في وضع الـ debug فقط
 
 class AuthService {
-  final FirebaseAuth _firebaseAuth = FirebaseAuth.instance;
+  final FirebaseAuth _firebaseAuth;
+
+  AuthService({FirebaseAuth? firebaseAuth})
+    : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance;
 
   // للوصول السهل إلى النسخة الحالية (إذا احتجت إليها في مكان آخر)
   FirebaseAuth get firebaseAuthInstance => _firebaseAuth;

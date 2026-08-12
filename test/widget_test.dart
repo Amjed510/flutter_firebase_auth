@@ -1,30 +1,48 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:flutter_firebase_auth_lab/main.dart';
+import 'package:flutter_firebase_auth_lab/screens/auth_gate.dart';
+import 'package:flutter_firebase_auth_lab/screens/login_screen.dart';
+
+import 'helpers/fake_auth_service.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('MyApp starts on the AuthGate', (tester) async {
+    final authService = FakeAuthService();
+    addTearDown(authService.dispose);
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    await tester.pumpWidget(MyApp(authService: authService));
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    expect(find.byType(AuthGate), findsOneWidget);
+    expect(
+      tester.widget<AuthGate>(find.byType(AuthGate)).authService,
+      same(authService),
+    );
+  });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  testWidgets('MyApp renders the login screen for a signed out user', (
+    tester,
+  ) async {
+    final authService = FakeAuthService();
+    addTearDown(authService.dispose);
+
+    await tester.pumpWidget(MyApp(authService: authService));
+    authService.emitAuthState(null);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LoginScreen), findsOneWidget);
+  });
+
+  testWidgets('MyApp configures the material app', (tester) async {
+    final authService = FakeAuthService();
+    addTearDown(authService.dispose);
+
+    await tester.pumpWidget(MyApp(authService: authService));
+
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.title, 'Flutter Firebase Auth (Refactored)');
+    expect(app.debugShowCheckedModeBanner, isFalse);
+    expect(app.theme?.brightness, Brightness.light);
+    expect(app.theme?.useMaterial3, isFalse);
   });
 }
