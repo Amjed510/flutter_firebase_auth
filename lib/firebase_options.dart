@@ -85,5 +85,4 @@ class DefaultFirebaseOptions {
     storageBucket: 'myfirebasefirst-a6ed4.firebasestorage.app',
     measurementId: 'G-CXPP209T4Q',
   );
-
 }

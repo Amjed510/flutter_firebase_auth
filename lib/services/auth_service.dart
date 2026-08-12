@@ -8,7 +8,9 @@ class AuthService {
   FirebaseAuth get firebaseAuthInstance => _firebaseAuth;
 
   // Stream لمراقبة تغييرات حالة المصادقة للمستخدم
-  Stream<User?> get authStateChanges => _firebaseAuth.authStateChanges();
+  Stream<User?> get authStateChanges => _firebaseAuth.userChanges();
+
+  User? get currentUser => _firebaseAuth.currentUser;
 
   // دالة تسجيل الدخول
   Future<String?> signInWithEmailAndPassword({
@@ -18,7 +20,7 @@ class AuthService {
     try {
       await _firebaseAuth.signInWithEmailAndPassword(
         email: email.trim(),
-        password: password.trim(),
+        password: password,
       );
       return null; // نجاح، لا يوجد خطأ
     } on FirebaseAuthException catch (e) {
@@ -39,10 +41,12 @@ class AuthService {
     required String password,
   }) async {
     try {
-      await _firebaseAuth.createUserWithEmailAndPassword(
+      final credential = await _firebaseAuth.createUserWithEmailAndPassword(
         email: email.trim(),
-        password: password.trim(),
+        password: password,
       );
+      // إرسال رسالة تحقق حتى لا يُستخدم بريد شخص آخر للوصول للتطبيق
+      await credential.user?.sendEmailVerification();
       return null; // نجاح، لا يوجد خطأ
     } on FirebaseAuthException catch (e) {
       // ترجمة أخطاء Firebase إلى رسائل مفهومة للمستخدم
@@ -52,6 +56,39 @@ class AuthService {
         print('General SignUp Error: $e');
       }
       return 'حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.';
+    }
+  }
+
+  // إعادة إرسال رسالة التحقق من البريد الإلكتروني
+  Future<String?> sendEmailVerification() async {
+    try {
+      final user = _firebaseAuth.currentUser;
+      if (user == null) return 'لا يوجد مستخدم مسجل الدخول.';
+      await user.sendEmailVerification();
+      return null;
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'too-many-requests') {
+        return 'تم إرسال عدد كبير من الطلبات. حاول مرة أخرى لاحقًا.';
+      }
+      return _mapFirebaseAuthExceptionToMessage(e);
+    } catch (e) {
+      if (kDebugMode) {
+        print('General SendEmailVerification Error: $e');
+      }
+      return 'حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.';
+    }
+  }
+
+  // تحديث بيانات المستخدم من السيرفر (للتأكد من حالة التحقق)
+  Future<bool> reloadCurrentUser() async {
+    try {
+      await _firebaseAuth.currentUser?.reload();
+      return _firebaseAuth.currentUser?.emailVerified ?? false;
+    } catch (e) {
+      if (kDebugMode) {
+        print('Error reloading user: $e');
+      }
+      return false;
     }
   }
 
@@ -88,6 +125,10 @@ class AuthService {
         return 'تسجيل الدخول بكلمة المرور غير مفعل في Firebase.';
       case 'network-request-failed':
         return 'فشل طلب الشبكة. تحقق من اتصالك بالإنترنت.';
+      case 'too-many-requests':
+        return 'تم حظر المحاولات مؤقتًا لكثرتها. حاول مرة أخرى لاحقًا.';
+      case 'user-disabled':
+        return 'تم تعطيل هذا الحساب.';
       // أضف حالات أخرى حسب الحاجة
       default:
         return 'حدث خطأ أثناء المصادقة (${e.code}). حاول مرة أخرى.';

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../services/auth_service.dart'; // <-- استيراد خدمة المصادقة
+import '../utils/validators.dart';
 
 class RegisterScreen extends StatefulWidget {
   final AuthService authService;
@@ -61,7 +63,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (error == null && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('تم إنشاء الحساب بنجاح! يمكنك الآن تسجيل الدخول.'),
+          content: Text(
+            'تم إنشاء الحساب! تفقد بريدك الإلكتروني لتأكيد الحساب.',
+          ),
           backgroundColor: Colors.green,
           duration: Duration(seconds: 4), // مدة أطول
         ),
@@ -135,22 +139,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       keyboardType: TextInputType.emailAddress,
                       style: const TextStyle(color: Colors.white),
                       textInputAction: TextInputAction.next,
-                      validator: (value) {
-                        // نفس المدقق
-                        if (value == null || value.trim().isEmpty)
-                          return 'الرجاء إدخال البريد الإلكتروني';
-                        final emailRegex = RegExp(r'^[^@]+@[^@]+\.[^@]+');
-                        if (!emailRegex.hasMatch(value.trim()))
-                          return 'صيغة البريد الإلكتروني غير صحيحة';
-                        return null;
-                      },
+                      inputFormatters: [
+                        LengthLimitingTextInputFormatter(
+                          InputValidators.maxEmailLength,
+                        ),
+                      ],
+                      validator: InputValidators.validateEmail,
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
                       controller: _passwordController,
                       decoration: const InputDecoration(
                         labelText: 'كلمة المرور',
-                        hintText: '6 أحرف على الأقل', // تلميح مفيد
+                        hintText:
+                            '8 أحرف على الأقل مع أحرف وأرقام', // تلميح مفيد
                         labelStyle: TextStyle(color: Colors.white70),
                         hintStyle: TextStyle(color: Colors.white54),
                         icon: Icon(
@@ -182,14 +184,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       textInputAction:
                           TextInputAction
                               .next, // أو .done إذا لم يكن هناك حقل تأكيد
-                      validator: (value) {
-                        // نفس المدقق
-                        if (value == null || value.isEmpty)
-                          return 'الرجاء إدخال كلمة المرور';
-                        if (value.length < 6)
-                          return 'كلمة المرور يجب أن تكون 6 أحرف على الأقل';
-                        return null;
-                      },
+                      inputFormatters: [
+                        LengthLimitingTextInputFormatter(
+                          InputValidators.maxPasswordLength,
+                        ),
+                      ],
+                      validator: InputValidators.validatePassword,
                     ),
                     // (اختياري) إضافة حقل تأكيد كلمة المرور
                     const SizedBox(height: 16),
@@ -227,11 +227,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       textInputAction: TextInputAction.done,
                       onFieldSubmitted:
                           (_) => _isLoading ? null : _handleRegister(),
+                      inputFormatters: [
+                        LengthLimitingTextInputFormatter(
+                          InputValidators.maxPasswordLength,
+                        ),
+                      ],
                       validator: (value) {
-                        if (value == null || value.isEmpty)
+                        if (value == null || value.isEmpty) {
                           return 'الرجاء تأكيد كلمة المرور';
-                        if (value != _passwordController.text)
+                        }
+                        if (value != _passwordController.text) {
                           return 'كلمتا المرور غير متطابقتين';
+                        }
                         return null;
                       },
                     ),
