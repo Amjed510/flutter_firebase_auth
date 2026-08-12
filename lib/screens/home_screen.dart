@@ -1,12 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart'; // لـ User
 import '../services/auth_service.dart'; // لـ AuthService
+import '../utils/error_reporter.dart';
 
 // تمت إعادة التسمية إلى HomeScreen
 class HomeScreen extends StatelessWidget {
   final AuthService authService;
 
   const HomeScreen({required this.authService, super.key});
+
+  Future<void> _handleSignOut(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final error = await authService.signOut();
+    if (error == null) return; // AuthGate يتولى الباقي
+
+    messenger.showSnackBar(
+      SnackBar(content: Text(error), backgroundColor: Colors.redAccent),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,10 +59,7 @@ class HomeScreen extends StatelessWidget {
             IconButton(
               tooltip: 'تسجيل الخروج',
               icon: const Icon(Icons.logout, color: Colors.white),
-              onPressed: () async {
-                await authService.signOut();
-                // AuthGate يتولى الباقي
-              },
+              onPressed: () => _handleSignOut(context),
             ),
           ],
         ),
@@ -202,12 +210,17 @@ class HomeScreen extends StatelessWidget {
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(8),
                           color: Colors.grey[300], // لون نائب للصورة
-                          image: const DecorationImage(
-                            image: NetworkImage(
+                          image: DecorationImage(
+                            image: const NetworkImage(
                               'https://via.placeholder.com/350x150/007bff/ffffff?text=Flutter+Image',
                             ), // استبدل بصورة حقيقية
                             fit: BoxFit.cover,
-                            // يمكنك إضافة معالج أخطاء للصورة هنا
+                            onError:
+                                (error, stackTrace) => reportError(
+                                  error,
+                                  stackTrace,
+                                  context: 'featured image failed to load',
+                                ),
                           ),
                         ),
                         // يمكنك وضع نص أو أيقونة فوق الصورة إذا أردت

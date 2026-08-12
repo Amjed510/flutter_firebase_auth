@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart'; // لاستخدام print في وضع الـ debug فقط
+
+import '../utils/error_reporter.dart';
 
 class AuthService {
   final FirebaseAuth _firebaseAuth = FirebaseAuth.instance;
@@ -21,14 +22,11 @@ class AuthService {
         password: password.trim(),
       );
       return null; // نجاح، لا يوجد خطأ
-    } on FirebaseAuthException catch (e) {
+    } on FirebaseAuthException catch (e, stackTrace) {
       // ترجمة أخطاء Firebase إلى رسائل مفهومة للمستخدم
-      return _mapFirebaseAuthExceptionToMessage(e);
-    } catch (e) {
-      if (kDebugMode) {
-        // طباعة الأخطاء العامة فقط في وضع التصحيح
-        print('General SignIn Error: $e');
-      }
+      return _mapFirebaseAuthExceptionToMessage(e, stackTrace, 'signIn');
+    } catch (e, stackTrace) {
+      reportError(e, stackTrace, context: 'signInWithEmailAndPassword');
       return 'حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.';
     }
   }
@@ -44,35 +42,36 @@ class AuthService {
         password: password.trim(),
       );
       return null; // نجاح، لا يوجد خطأ
-    } on FirebaseAuthException catch (e) {
+    } on FirebaseAuthException catch (e, stackTrace) {
       // ترجمة أخطاء Firebase إلى رسائل مفهومة للمستخدم
-      return _mapFirebaseAuthExceptionToMessage(e);
-    } catch (e) {
-      if (kDebugMode) {
-        print('General SignUp Error: $e');
-      }
+      return _mapFirebaseAuthExceptionToMessage(e, stackTrace, 'signUp');
+    } catch (e, stackTrace) {
+      reportError(e, stackTrace, context: 'createUserWithEmailAndPassword');
       return 'حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.';
     }
   }
 
-  // دالة تسجيل الخروج
-  Future<void> signOut() async {
+  /// تسجيل الخروج. تُرجع رسالة خطأ عند الفشل و `null` عند النجاح،
+  /// حتى تتمكن الواجهة من إبلاغ المستخدم بأن الجلسة لا تزال مفتوحة.
+  Future<String?> signOut() async {
     try {
       await _firebaseAuth.signOut();
-    } catch (e) {
-      if (kDebugMode) {
-        print("Error signing out: $e");
-      }
-      // يمكنك التعامل مع الخطأ هنا إذا أردت، مثل إظهار رسالة للمستخدم
-      // throw Exception('Failed to sign out'); // أو رمي استثناء إذا كان الأمر خطيراً
+      return null;
+    } on FirebaseAuthException catch (e, stackTrace) {
+      return _mapFirebaseAuthExceptionToMessage(e, stackTrace, 'signOut');
+    } catch (e, stackTrace) {
+      reportError(e, stackTrace, context: 'signOut');
+      return 'تعذّر تسجيل الخروج. يرجى المحاولة مرة أخرى.';
     }
   }
 
   // دالة مساعدة لترجمة استثناءات Firebase Auth
-  String _mapFirebaseAuthExceptionToMessage(FirebaseAuthException e) {
-    if (kDebugMode) {
-      print('Firebase Auth Error Code: ${e.code}');
-    }
+  String _mapFirebaseAuthExceptionToMessage(
+    FirebaseAuthException e,
+    StackTrace stackTrace,
+    String operation,
+  ) {
+    reportError(e, stackTrace, context: '$operation failed (${e.code})');
     switch (e.code) {
       case 'user-not-found':
       case 'wrong-password':
@@ -88,6 +87,10 @@ class AuthService {
         return 'تسجيل الدخول بكلمة المرور غير مفعل في Firebase.';
       case 'network-request-failed':
         return 'فشل طلب الشبكة. تحقق من اتصالك بالإنترنت.';
+      case 'user-disabled':
+        return 'تم تعطيل هذا الحساب. تواصل مع الدعم.';
+      case 'too-many-requests':
+        return 'تم حظر المحاولات مؤقتاً بسبب تكرارها. حاول لاحقاً.';
       // أضف حالات أخرى حسب الحاجة
       default:
         return 'حدث خطأ أثناء المصادقة (${e.code}). حاول مرة أخرى.';
