@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../services/auth_service.dart'; // استيراد الخدمة
+import '../utils/validators.dart';
 import './register_screen.dart'; // <-- استيراد شاشة التسجيل الجديدة
 
 class LoginScreen extends StatefulWidget {
@@ -115,15 +117,12 @@ class _LoginScreenState extends State<LoginScreen> {
                       keyboardType: TextInputType.emailAddress,
                       style: const TextStyle(color: Colors.white),
                       textInputAction: TextInputAction.next,
-                      validator: (value) {
-                        // نفس المدقق
-                        if (value == null || value.trim().isEmpty)
-                          return 'الرجاء إدخال البريد الإلكتروني';
-                        final emailRegex = RegExp(r'^[^@]+@[^@]+\.[^@]+');
-                        if (!emailRegex.hasMatch(value.trim()))
-                          return 'صيغة البريد الإلكتروني غير صحيحة';
-                        return null;
-                      },
+                      inputFormatters: [
+                        LengthLimitingTextInputFormatter(
+                          InputValidators.maxEmailLength,
+                        ),
+                      ],
+                      validator: InputValidators.validateEmail,
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
@@ -160,14 +159,12 @@ class _LoginScreenState extends State<LoginScreen> {
                       textInputAction: TextInputAction.done,
                       onFieldSubmitted:
                           (_) => _isLoading ? null : _handleSignIn(),
-                      validator: (value) {
-                        // نفس المدقق
-                        if (value == null || value.isEmpty)
-                          return 'الرجاء إدخال كلمة المرور';
-                        if (value.length < 6)
-                          return 'كلمة المرور يجب أن تكون 6 أحرف على الأقل';
-                        return null;
-                      },
+                      inputFormatters: [
+                        LengthLimitingTextInputFormatter(
+                          InputValidators.maxPasswordLength,
+                        ),
+                      ],
+                      validator: InputValidators.validateSignInPassword,
                     ),
                     // --- نهاية حقول الإدخال ---
 

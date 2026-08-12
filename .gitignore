@@ -43,3 +43,14 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Signing keys and local secrets - must never be committed
+*.jks
+*.keystore
+*.p12
+*.p8
+*.mobileprovision
+android/key.properties
+android/local.properties
+.env
+.env.*
