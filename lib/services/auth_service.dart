@@ -14,12 +14,39 @@ class AuthService {
   Future<String?> signInWithEmailAndPassword({
     required String email,
     required String password,
+  }) {
+    return _runAuthAction(
+      label: 'SignIn',
+      action:
+          () => _firebaseAuth.signInWithEmailAndPassword(
+            email: email.trim(),
+            password: password.trim(),
+          ),
+    );
+  }
+
+  // دالة تسجيل مستخدم جديد
+  Future<String?> createUserWithEmailAndPassword({
+    required String email,
+    required String password,
+  }) {
+    return _runAuthAction(
+      label: 'SignUp',
+      action:
+          () => _firebaseAuth.createUserWithEmailAndPassword(
+            email: email.trim(),
+            password: password.trim(),
+          ),
+    );
+  }
+
+  // تنفيذ عملية مصادقة وإرجاع رسالة الخطأ أو null عند النجاح
+  Future<String?> _runAuthAction({
+    required String label,
+    required Future<void> Function() action,
   }) async {
     try {
-      await _firebaseAuth.signInWithEmailAndPassword(
-        email: email.trim(),
-        password: password.trim(),
-      );
+      await action();
       return null; // نجاح، لا يوجد خطأ
     } on FirebaseAuthException catch (e) {
       // ترجمة أخطاء Firebase إلى رسائل مفهومة للمستخدم
@@ -27,29 +54,7 @@ class AuthService {
     } catch (e) {
       if (kDebugMode) {
         // طباعة الأخطاء العامة فقط في وضع التصحيح
-        print('General SignIn Error: $e');
-      }
-      return 'حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.';
-    }
-  }
-
-  // دالة تسجيل مستخدم جديد
-  Future<String?> createUserWithEmailAndPassword({
-    required String email,
-    required String password,
-  }) async {
-    try {
-      await _firebaseAuth.createUserWithEmailAndPassword(
-        email: email.trim(),
-        password: password.trim(),
-      );
-      return null; // نجاح، لا يوجد خطأ
-    } on FirebaseAuthException catch (e) {
-      // ترجمة أخطاء Firebase إلى رسائل مفهومة للمستخدم
-      return _mapFirebaseAuthExceptionToMessage(e);
-    } catch (e) {
-      if (kDebugMode) {
-        print('General SignUp Error: $e');
+        print('General $label Error: $e');
       }
       return 'حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.';
     }
